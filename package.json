@@ -1,0 +1,36 @@
+{
+  "name": "querykite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ask-your-data analytics for a startup without a data team.",
+  "author": "Bhaveet Kumar",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite web",
+    "build": "tsc --noEmit && vite build web",
+    "preview": "vite preview web",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.ts\"",
+    "bench": "node tests/bench.ts",
+    "server": "node server/main.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/spline-sans-mono": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
