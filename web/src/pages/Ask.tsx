@@ -6,7 +6,7 @@ import { UNITS, type Unit } from '../../../core/engine/dates.ts'
 import { call, CallError, type RunResult, type ViewModel } from '../api.ts'
 import { Chart, Stat, type Pick } from '../chart/Chart.tsx'
 import { dateLabel, keyLabel } from '../format.ts'
-import { base, here, linked, pack, unpack, type AskLink } from '../share.ts'
+import { HOME, base, here, linked, pack, unpack, type AskLink } from '../share.ts'
 import { Icon, useApp } from '../ui.tsx'
 import { Copy, Cost, DataTable, DriverView, Plan, Sql } from './Results.tsx'
 
@@ -41,7 +41,7 @@ export function AskPage({ dataset, setDataset, question, onQuestion }: { dataset
       if (r) setRes(r)
       // Questions about an imported file stay out of the address, as they can hold its contents.
       const link: AskLink = { q: v.q, ...(r ? { a: r.ask } : {}), ...(k ? { k } : {}) }
-      const url = ds === 'shop' ? `/ask?s=${pack(link)}` : '/ask'
+      const url = ds === 'shop' ? `/ask?r=${HOME}&s=${pack(link)}` : '/ask'
       if (mode === 'push' && ds === 'shop') history.pushState(null, '', base + url)
       else if (mode !== 'none') history.replaceState(null, '', base + url)
     } catch (e) {
@@ -162,7 +162,7 @@ export function AskPage({ dataset, setDataset, question, onQuestion }: { dataset
             <header className="plate-head">
               <h1>{res.title}</h1>
               <div className="kinds" role="group" aria-label="Chart type">
-                {!res.ask.why && res.charts.map((k) => <button key={k} type="button" aria-pressed={k === shown} title={KIND[k]} aria-label={KIND[k]} onClick={() => { setKind(k); setPick(null); if (own) history.replaceState(null, '', base + `/ask?s=${pack({ q: asked, a: res.ask, k })}`) }}><Icon name={k} /></button>)}
+                {!res.ask.why && res.charts.map((k) => <button key={k} type="button" aria-pressed={k === shown} title={KIND[k]} aria-label={KIND[k]} onClick={() => { setKind(k); setPick(null); if (own) history.replaceState(null, '', base + `/ask?r=${HOME}&s=${pack({ q: asked, a: res.ask, k })}`) }}><Icon name={k} /></button>)}
               </div>
             </header>
             <Controls a={res.ask} m={model} onChange={refine} />

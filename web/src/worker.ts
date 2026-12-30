@@ -1,3 +1,4 @@
+import { nameFor } from '../../core/region.ts'
 import { ApiError, Service, type Event, type Store } from '../../core/service.ts'
 
 /** The backend, running in the visitor's browser. Same Service class as the Node server. */
@@ -11,7 +12,7 @@ class IdbStore implements Store {
   private readonly memory = new Map<string, unknown>()
   private readonly db = new Promise<IDBDatabase | null>((ok) => {
     try {
-      const r = indexedDB.open('querykite', 1)
+      const r = indexedDB.open(nameFor('querykite'), 1)
       r.onupgradeneeded = () => r.result.createObjectStore('kv')
       r.onsuccess = () => ok(r.result)
       r.onerror = () => ok(null)

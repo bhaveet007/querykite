@@ -2,6 +2,7 @@ import { editDistance } from '../engine/bind.ts'
 import { addUnits, civil, fromCivil, iso, parseIso, trunc, type Unit } from '../engine/dates.ts'
 import { emptyAsk, niceRange, resolveTime, timeLabel, type Ask, type CmpOp, type TimeSpec } from './ask.ts'
 import type { Model } from './model.ts'
+import { region } from '../region.ts'
 
 /**
  * Turns English into an Ask with a word list and a small grammar. It is rule-based, not a language
@@ -88,8 +89,15 @@ const FIXED: [string, Tag][] = (
   ] as [string[], Tag][]
 ).flatMap(([ws, tag]) => ws.map((w): [string, Tag] => [w, tag]))
 
+const own = region.symbol.trim().replace('$', '\\$')
+const SIGN = `(?:(?:${own}|[€$£₹¥₩₺₪₦฿₱৳])\\s?)?`
+const TOKEN = new RegExp(`\\d{4}-\\d{2}-\\d{2}|${SIGN}\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|m|%)?(?![\\p{L}\\d])|[\\p{L}\\p{N}]+(?:[-'’][\\p{L}\\p{N}]+)*|[<>]=?|&`, 'giu')
+const NUMBER = new RegExp(`^(${SIGN})(\\d[\\d,]*(?:\\.\\d+)?)\\s?(k|m|%)?$`, 'i')
+const CURRENCY_WORD = new RegExp(`^(euros?|eur|dollars?|pounds?|rupees?|yen|won|dirhams?|riyals?|rand|naira|francs?|${region.currency.toLowerCase()})$`)
+
 const SYNONYMS: Record<string, string[]> = {
   'United Kingdom': ['uk', 'britain', 'great britain', 'england', 'gb'], Netherlands: ['holland', 'the netherlands'], Czechia: ['czech republic'], Germany: ['german'], France: ['french'], Spain: ['spanish'], Italy: ['italian'], Poland: ['polish'], Sweden: ['swedish'],
+  'United States': ['us', 'usa', 'america', 'the states'], 'United Arab Emirates': ['uae', 'emirates'], India: ['indian'], Japan: ['japanese'], Brazil: ['brazilian'], Philippines: ['the philippines'],
   App: ['mobile', 'mobile app', 'the app', 'phone'], Web: ['website', 'online', 'webshop', 'web shop'], Store: ['stores', 'shops', 'in store', 'in-store', 'physical stores'], Marketplace: ['marketplaces'],
   Lighting: ['lights', 'lamps', 'lamp', 'light'], Bath: ['bathroom', 'baths'], Decor: ['decoration', 'decorations', 'decorative'], Garden: ['outdoor', 'gardening', 'gardens'], Kitchen: ['kitchens', 'kitchenware'], Textiles: ['textile', 'fabrics'], Furniture: ['furnishings'],
   Nordics: ['nordic', 'scandinavia', 'north'], Central: ['central europe'], South: ['southern europe', 'southern'], West: ['western europe', 'western'],
@@ -122,7 +130,7 @@ function lexicon(m: Model): Lexicon {
   for (const d of m.dims) {
     if (d.id === 'hour' || d.id === 'discount_step') continue
     for (const v of d.values) {
-      const w = fold(d.names?.[v] ?? v).replace(/[&,]/g, ' ').replace(/\s+/g, ' ').trim()
+      const w = fold(d.names?.[v] ?? v).replace(/[&,]/g, ' ').replaceAll('’', "'").replace(/\s+/g, ' ').trim()
       if (!w || /^\d+$/.test(w)) continue
       addValue(w, d.id, v)
       if (d.id === 'weekday') addValue(`${w}s`, d.id, v)
@@ -137,15 +145,15 @@ function lexicon(m: Model): Lexicon {
 
 export function tokenize(q: string): Tok[] {
   const out: Tok[] = []
-  for (const x of q.matchAll(/\d{4}-\d{2}-\d{2}|[€$£]?\d[\d,]*(?:\.\d+)?\s?(?:k|m|%)?(?![\p{L}\d])|[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*|[<>]=?|&/giu)) {
+  for (const x of q.matchAll(TOKEN)) {
     out.push({ w: fold(x[0]).replace(/[’']s$/, '').replaceAll('’', "'"), from: x.index, to: x.index + x[0].length })
   }
   return out
 }
 
 function number(w: string): { v: number; money: boolean; pct: boolean } | null {
-  const m = /^([€$£]?)(\d[\d,]*(?:\.\d+)?)\s?(k|m|%)?$/.exec(w)
-  if (m) return { v: Number(m[2]!.replaceAll(',', '')) * (m[3] === 'k' ? 1000 : m[3] === 'm' ? 1e6 : 1), money: m[1] !== '', pct: m[3] === '%' }
+  const m = NUMBER.exec(w)
+  if (m) return { v: Number(m[2]!.replaceAll(',', '')) * (m[3] === 'k' ? 1000 : m[3] === 'm' ? 1e6 : 1), money: m[1]!.trim() !== '', pct: m[3] === '%' }
   const n = NUMBERS[w]
   return n === undefined ? null : { v: n, money: false, pct: false }
 }
@@ -253,7 +261,7 @@ function tag(q: string, m: Model, choices: Choices): Item[] {
     }
     const n = number(ts[i]!.w)
     if (n && !phrase) {
-      const euro = /^(euros?|eur)$/.test(ts[i + 1]?.w ?? '')
+      const euro = CURRENCY_WORD.test(ts[i + 1]?.w ?? '')
       put({ t: 'num', v: n.v, money: n.money || euro, pct: n.pct || ts[i + 1]?.w === 'percent' }, euro || ts[i + 1]?.w === 'percent' ? 2 : 1)
       continue
     }
@@ -342,7 +350,7 @@ export function parseQuestion(q: string, m: Model, choices: Choices = {}): Parse
           a.each = { op: next.op, value: n.v }
           addMetric('orders')
           read(it, 'Orders', 'measure')
-          read({ from: next.from, to: n.to, text: text.slice(next.from, n.to) }, `Orders worth ${next.op} €${n.v}`, 'filter')
+          read({ from: next.from, to: n.to, text: text.slice(next.from, n.to) }, `Orders worth ${next.op} ${region.symbol}${n.v}`, 'filter')
           i += 2
           break
         }
@@ -441,7 +449,7 @@ export function parseQuestion(q: string, m: Model, choices: Choices = {}): Parse
       case 'cmp':
         if (next?.t === 'num') {
           a.having = { op: it.op, value: next.v }
-          read({ from: it.from, to: next.to, text: text.slice(it.from, next.to) }, `Keep groups ${{ '>': 'above', '>=': 'at or above', '<': 'below', '<=': 'at or below' }[it.op]} ${next.money ? '€' : ''}${next.v.toLocaleString('en-GB')}${next.pct ? '%' : ''}`, 'filter')
+          read({ from: it.from, to: next.to, text: text.slice(it.from, next.to) }, `Keep groups ${{ '>': 'above', '>=': 'at or above', '<': 'below', '<=': 'at or below' }[it.op]} ${next.money ? region.symbol : ''}${next.v.toLocaleString('en-GB')}${next.pct ? '%' : ''}`, 'filter')
           const u = items[i + 2]
           if (u?.t === 'metric') {
             a.metrics = [u.id, ...a.metrics.filter((x) => x !== u.id)]

@@ -1,3 +1,4 @@
+import { COUNTRIES } from '../../../core/data/world.ts'
 import { useEffect, useState } from 'react'
 import { emptyAsk } from '../../../core/semantic/ask.ts'
 import type { Drivers } from '../../../core/insight.ts'
@@ -5,11 +6,11 @@ import { call, type SeenAlert } from '../api.ts'
 import { useWidth } from '../chart/Chart.tsx'
 import { ticks } from '../chart/layout.ts'
 import { count, dateLabel } from '../format.ts'
-import { pack } from '../share.ts'
+import { HOME, pack } from '../share.ts'
 import { Icon, useApp } from '../ui.tsx'
 import { DriverView } from './Results.tsx'
 
-export const OUTAGES = [['Germany', 'App'], ['United Kingdom', 'Web'], ['France', 'Web'], ['Germany', 'Web']] as const
+export const OUTAGES = ([[10, 'App'], [5, 'Web'], [9, 'Web'], [10, 'Web']] as const).map(([i, channel]) => [COUNTRIES[i]!.name, channel] as const)
 const days = (a: SeenAlert) => (a.from === a.to ? dateLabel(a.from, 'day', true) : `${dateLabel(a.from, 'day', true)} to ${dateLabel(a.to, 'day', true)}`)
 
 export function AlertsPage() {
@@ -53,7 +54,7 @@ export function AlertsPage() {
             {err ? <p className="problem">{err}</p> : d ? <DriverView d={d} model={app.model} /> : <div className="wait" style={{ height: 160 }} />}
             <footer className="plate-foot">
               <span className="acts">
-                <button type="button" className="second" onClick={() => app.go('ask', `?s=${pack({ q: '', k: null, a: { ...emptyAsk(), metrics: [cur.metric], dims: ['time'], grain: 'day', filters: cur.filters, time: { k: 'last', n: 60, unit: 'day' } } })}`)}>Look closer in Ask</button>
+                <button type="button" className="second" onClick={() => app.go('ask', `?r=${HOME}&s=${pack({ q: '', k: null, a: { ...emptyAsk(), metrics: [cur.metric], dims: ['time'], grain: 'day', filters: cur.filters, time: { k: 'last', n: 60, unit: 'day' } } })}`)}>Look closer in Ask</button>
                 <button type="button" className="quiet" onClick={() => void call('alert.mark', { id: cur.id, seen: !cur.seen }).then(app.setAlerts)}>{cur.seen ? 'Mark as new' : 'Mark as seen'}</button>
               </span>
             </footer>

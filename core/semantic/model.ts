@@ -1,5 +1,6 @@
 import type { Database } from '../engine/db.ts'
-import { BRANDS, CATEGORIES, CHANNELS, COUNTRIES, MATERIALS, REGIONS, SEGMENTS } from '../data/world.ts'
+import { BRANDS, CATEGORIES, CHANNELS, COUNTRIES, MATERIALS, REGIONS, SEGMENTS, TOP } from '../data/world.ts'
+import { region as home } from '../region.ts'
 
 export type Format = 'money' | 'count' | 'percent' | 'number' | 'days' | 'points'
 export interface Metric {
@@ -97,10 +98,10 @@ export function shopModel(db: Database, hidden: readonly string[], region: strin
       { words: ['best', 'worst', 'strongest', 'weakest', 'performance', 'performing', 'doing', 'biggest', 'smallest', 'largest', 'popular', 'most popular', 'top performing'], ask: 'Judged by what?', options: ['revenue', 'units', has('profit') ? 'profit' : 'orders', 'rating'] },
     ],
     usual: ['revenue', 'orders', has('profit') ? 'profit' : 'units', 'customers'],
-    first: range.min, today: range.max, money: '€',
+    first: range.min, today: range.max, money: home.symbol,
     examples: region
       ? ['Revenue by country this month', 'Top 5 products by units last 90 days', 'Refund rate by brand in November', 'Orders by hour and weekday', 'Best cities']
-      : ['Revenue by country this year', 'Why did orders in Germany fall on 17 November?', 'Top 3 products in each region by profit', 'Refund rate by brand in November', 'Orders by weekday and hour', 'Garden vs Lighting revenue by month', 'Fastest growing countries by revenue vs last year', 'Best products'],
+      : ['Revenue by country this year', `Why did orders in ${TOP.name} fall on 17 November?`, 'Top 3 products in each region by profit', 'Refund rate by brand in November', 'Orders by weekday and hour', 'Garden vs Lighting revenue by month', 'Fastest growing countries by revenue vs last year', 'Best products'],
   }
 }
 

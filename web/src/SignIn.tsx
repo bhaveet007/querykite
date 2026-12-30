@@ -9,13 +9,14 @@ import type { ViewModel } from './api.ts'
 import { emptyAsk } from '../../core/semantic/ask.ts'
 import { series } from './colors.ts'
 import { Kite } from './ui.tsx'
+import { Where } from './Where.tsx'
 
 const MODEL = { metrics: [{ id: 'x', format: 'count', additive: true, label: '' }], dims: [{ id: 'country', values: [], label: '', plural: '' }] } as unknown as ViewModel
 const ASK = { ...emptyAsk(), metrics: ['x'], dims: ['country'] }
 const POINTS = COUNTRIES.map((c) => ({ keys: [c.name], values: [1], before: [], share: null, calc: null }))
 
 export function SignIn({ onEnter, busy, error, about }: { onEnter: (r: RoleName, region?: string) => void; busy: boolean; error: string | null; about: () => void }) {
-  const boot = useSyncExternalStore(onBoot, getBoot), [region, setRegion] = useState<string>('Nordics')
+  const boot = useSyncExternalStore(onBoot, getBoot), [region, setRegion] = useState<string>(REGIONS[0])
   const ready = boot.state === 'ready'
   return (
     <div className="signin">
@@ -35,6 +36,7 @@ export function SignIn({ onEnter, busy, error, about }: { onEnter: (r: RoleName,
         <p className="load" role="status">
           {boot.state === 'loading' ? <><span className="load-bar"><i style={{ width: `${Math.round(boot.share * 100)}%` }} /></span> Making 400,000 sample orders in your browser</> : error ? <span className="problem">{error}</span> : ready ? 'About 400,000 sample orders are ready. No account needed, and nothing you type leaves this device.' : null}
         </p>
+        <Where />
         <p className="signin-foot"><button type="button" className="quiet" onClick={about}>How this demo works</button><Credits /></p>
       </div>
       <RegionMap region={region} onPick={setRegion} />
@@ -52,7 +54,7 @@ function RegionMap({ region, onPick }: { region: string; onPick: (r: string) => 
   const L = useMemo(() => {
     if (!w) return null
     const l = layout({ kind: 'map', points: POINTS, ask: ASK, model: MODEL, width: w, height: h, grow: true, picked: null })
-    return { ...l, marks: l.marks.map((m) => ({ ...m, fill: series(REGIONS.indexOf(COUNTRIES.find((c) => c.name === m.id)!.region as 'West') + 1) })) }
+    return { ...l, marks: l.marks.map((m) => ({ ...m, fill: series(REGIONS.indexOf(COUNTRIES.find((c) => c.name === m.id)!.region) + 1) })) }
   }, [w, h])
   const of = (n: string) => COUNTRIES.find((c) => c.name === n)!.region
   return (
@@ -65,7 +67,7 @@ function RegionMap({ region, onPick }: { region: string; onPick: (r: string) => 
         }}>
           <g className="halo">{L.marks.filter((m) => of(m.id) === region).map((m) => <polygon key={m.id} points={Array.from({ length: 24 }, (_, i) => `${m.pts[i * 2]},${m.pts[i * 2 + 1]}`).join(' ')} />)}</g>
           <Marks marks={L.marks} active={-1} ms={800} />
-          <g>{L.labels.filter((l) => l.cls?.startsWith('code')).map((l) => <text key={l.id} x={l.x} y={l.y + 5} textAnchor="middle" className={`code big ${of(l.full!) === 'South' ? 'on-pale' : 'on-deep'}`}>{l.text}</text>)}</g>
+          <g>{L.labels.filter((l) => l.cls?.startsWith('code')).map((l) => <text key={l.id} x={l.x} y={l.y + 5} textAnchor="middle" className={`code big ${of(l.full!) === REGIONS[3] ? 'on-pale' : 'on-deep'}`}>{l.text}</text>)}</g>
         </svg>
       )}
     </div>

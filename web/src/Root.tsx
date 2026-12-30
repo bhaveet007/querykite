@@ -158,7 +158,7 @@ function Shell({ me, datasets, setDatasets, live, setLive, onRole, onLeave, onAb
       if (app.can('live')) void call('live.start', { rate: 2500 }).then((l) => { setLive(l); did('live') })
       else toast('A regional manager can’t start live orders. Switch role first.', true)
     } else if (id === 'break') go('alerts')
-    else onRole('manager', 'Central')
+    else onRole('manager', REGIONS[2])
   }
   const next = STEPS.find((s) => !done.includes(s.id))
   const nav = (cls: string) => <nav className={cls} aria-label="Main">{PAGES.map((p) => <a key={p.id} href={`${base}/${p.id}`} aria-current={page === p.id ? 'page' : undefined} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (page !== p.id) go(p.id) }}><Icon name={p.id} size={19} /><span>{p.label}</span>{p.id === 'alerts' && unseen > 0 && <b className="badge" aria-label={`${unseen} new`}>{unseen}</b>}</a>)}</nav>

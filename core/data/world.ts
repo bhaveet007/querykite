@@ -1,4 +1,7 @@
 /** The fictional shop “Harbour & Fen”: where it sells and what it sells. Everything here is made up. */
+import { region } from '../region.ts'
+import { AMERICAS, ASIA, MEA, type World } from './worlds.ts'
+
 export interface Country {
   name: string
   code: string
@@ -9,9 +12,9 @@ export interface Country {
   cities: [string, number][]
 }
 
-export const REGIONS = ['Nordics', 'West', 'Central', 'South'] as const
-
-export const COUNTRIES: Country[] = [
+const EUROPE: World = {
+  regions: ['Nordics', 'West', 'Central', 'South'],
+  countries: [
   { name: 'Norway', code: 'NO', region: 'Nordics', weight: 4.2, hex: [4, 0], cities: [['Oslo', 6], ['Bergen', 3], ['Trondheim', 2]] },
   { name: 'Sweden', code: 'SE', region: 'Nordics', weight: 7.4, hex: [5, 0], cities: [['Stockholm', 6], ['Gothenburg', 3], ['Malmö', 2]] },
   { name: 'Finland', code: 'FI', region: 'Nordics', weight: 3.6, hex: [6, 0], cities: [['Helsinki', 6], ['Tampere', 2], ['Turku', 2]] },
@@ -31,7 +34,30 @@ export const COUNTRIES: Country[] = [
   { name: 'Spain', code: 'ES', region: 'South', weight: 7.9, hex: [2, 4], cities: [['Madrid', 5], ['Barcelona', 5], ['Valencia', 2]] },
   { name: 'Italy', code: 'IT', region: 'South', weight: 7.1, hex: [4, 5], cities: [['Milan', 5], ['Rome', 4], ['Turin', 2]] },
   { name: 'Greece', code: 'GR', region: 'South', weight: 2.3, hex: [6, 5], cities: [['Athens', 6], ['Thessaloniki', 3], ['Patras', 1]] },
+  ],
+}
+
+/** The shop sells in the visitor's part of the world. */
+const AREAS: [World, [string, string, string, string]][] = [
+  [EUROPE, ['IS FO GL AX SJ', 'MC GG JE IM', 'HU SK SI LI EE LV LT RO BG UA BY MD RU AM AZ GE', 'MT CY HR RS BA ME MK AL XK TR SM VA GI AD']],
+  [ASIA, ['TW HK MO KP', 'MM KH LA BN TL CX CC', 'AF BT MV KZ KG TJ TM UZ IO', 'AS CK FM GU KI MH MP NC NF NR NU PF PN PW SB TK TO TV VU WF WS']],
+  [AMERICAS, ['BZ HN NI', 'GY SR GF FK', 'AG AI AW BB BL BM PM BQ BS CU CW DM GD GP HT KN KY LC MF MQ MS PR SX TC TT VC VG VI', '']],
+  [MEA, ['BJ BF CV CI GM GN GW LR ML MR NE SL TG SH TD CF CG CD GA GQ ST', 'BI KM ER MG MU MW MZ YT RE SC SO SS SD', 'BH YE IQ JO LB SY IR PS IL DZ EG LY MA TN EH', 'AO LS SZ ZW']],
 ]
+const own = region.code === 'GB' ? 'UK' : region.code
+const [here, groups] = AREAS.find(([w, g]) => w.countries.some((c) => c.code === own) || g.some((l) => l.split(' ').includes(own))) ?? AREAS[0]!
+export const REGIONS = here.regions
+/** A visitor whose country isn't among the 19 gets it in place of the smallest market in the same region. */
+function countries(): Country[] {
+  const mine = REGIONS[groups.findIndex((l) => l.split(' ').includes(own))]
+  if (!mine || here.countries.some((c) => c.code === own)) return here.countries
+  const small = here.countries.filter((c) => c.region === mine).sort((a, b) => a.weight - b.weight)[0]!
+  const city = region.city === region.name || !region.city ? 'Sample City' : region.city
+  return here.countries.map((c) => (c === small ? { ...c, name: region.name, code: own, cities: [[city, 6], ['Sample Port', 3], ['Sample Hill', 2]] } : c))
+}
+export const COUNTRIES = countries()
+/** The country with the most orders, which the sample's outage happens in. */
+export const TOP = COUNTRIES[10]!
 
 export interface Category {
   name: string

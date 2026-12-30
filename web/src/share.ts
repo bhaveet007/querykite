@@ -1,3 +1,4 @@
+import { region } from '../../core/region.ts'
 import type { Board, Tile } from '../../core/boards.ts'
 import type { Ask, Filter } from '../../core/semantic/ask.ts'
 import type { ChartKind } from '../../core/semantic/compile.ts'
@@ -37,3 +38,5 @@ export type { Board }
 export const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 /** The page address without the subfolder. */
 export const here = () => location.pathname.slice(base.length)
+/** Links carry the sender's country, because the shop's countries and prices depend on it. */
+export const HOME = region.code

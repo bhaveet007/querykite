@@ -6,6 +6,7 @@ import type { Ask, Filter } from '../../core/semantic/ask.ts'
 import type { Dimension, Metric, Model } from '../../core/semantic/model.ts'
 import type { Choices, Parsed } from '../../core/semantic/parse.ts'
 import type { Out } from './worker.ts'
+import { workerName } from '../../core/region.ts'
 
 export type ViewModel = Omit<Model, 'metrics' | 'dims'> & { metrics: Omit<Metric, 'words'>[]; dims: Omit<Dimension, 'words'>[] }
 export interface Dataset {
@@ -84,7 +85,7 @@ export const onEvent = (f: (e: Event) => void) => {
 }
 
 function inBrowser(): Transport {
-  const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: workerName('querykite') })
   const waiting = new Map<number, { ok: (v: unknown) => void; no: (e: Error) => void }>()
   let next = 1
   w.onmessage = ({ data: m }: MessageEvent<Out>) => {

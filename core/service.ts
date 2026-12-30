@@ -193,7 +193,7 @@ export class Service {
     if (!Object.hasOwn(ROLES, String(role))) throw new ApiError('bad_request', 'Choose one of the roles.')
     let region: string | null = null
     if (role === 'manager') {
-      region = String(p.region ?? 'Nordics')
+      region = String(p.region ?? REGIONS[0])
       if (!(REGIONS as readonly string[]).includes(region)) throw new ApiError('bad_request', 'Choose one of the regions.')
     }
     const s: Session = { token: this.newToken(), role, region, can: ROLES[role].can }

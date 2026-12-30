@@ -44,6 +44,12 @@ Three roles change what is allowed, and the core enforces it: a founder, an anal
 
 The hosted demo is static files. It runs `core/` in a Web Worker, and boards, imported files and seen alerts go to IndexedDB. `server/` runs the same `core/` behind HTTP. One contract test runs against both the core and the HTTP server.
 
+## Prices and places
+
+The browser demo starts in the visitor's own country and currency, out of 244 countries and territories. It reads the browser's time zone, then its language, so it needs no permission and sends nothing to a lookup service. The sign-in page has a list to pick another country. The sample shop also moves to the visitor's part of the world: its 19 countries, regions and map change, and the visitor's own country is always one of them.
+
+Amounts are sample prices rounded to a sensible size for each currency, not live exchange rates. The table is in `core/region.ts`.
+
 ## Run it
 
 Node 24 or later.

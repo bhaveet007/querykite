@@ -2,7 +2,8 @@ import { civil, parseIso, weekday } from '../engine/dates.ts'
 import type { Database } from '../engine/db.ts'
 import { Table, type Row } from '../engine/table.ts'
 import { chooser, rng, type Rng } from './rng.ts'
-import { BRANDS, BRANDS_BY_CATEGORY, CATEGORIES, CHANNELS, COUNTRIES, MATERIALS, NAMES, SEGMENTS } from './world.ts'
+import { BRANDS, BRANDS_BY_CATEGORY, CATEGORIES, CHANNELS, COUNTRIES, MATERIALS, NAMES, REGIONS, SEGMENTS, TOP } from './world.ts'
+import { region } from '../region.ts'
 
 export const FIRST_DAY = parseIso('2024-12-01')!
 export const LAST_DAY = parseIso('2026-11-30')!
@@ -32,9 +33,9 @@ const YEAR = [1.02, 0.94, 0.95, 0.97, 0.98, 0.93, 0.89, 0.92, 1, 1.06, 1.18, 1.2
 
 const day = (s: string) => parseIso(s)!
 export const PLANTED: Incident[] = [
-  { kind: 'outage', from: day('2026-11-17'), to: day('2026-11-18'), country: 'Germany', channel: 'App', strength: 0.96 },
+  { kind: 'outage', from: day('2026-11-17'), to: day('2026-11-18'), country: TOP.name, channel: 'App', strength: 0.96 },
   { kind: 'refunds', from: day('2026-11-21'), to: day('2026-11-23'), brand: 'Lumenor', strength: 0.55 },
-  { kind: 'surge', from: day('2026-11-26'), to: day('2026-11-26'), country: 'Spain', category: 'Textiles', strength: 7 },
+  { kind: 'surge', from: day('2026-11-26'), to: day('2026-11-26'), country: COUNTRIES[16]!.name, category: 'Textiles', strength: 7 },
 ]
 
 interface Product {
@@ -46,7 +47,8 @@ interface Product {
   cost: number
 }
 
-const CHANNEL_WEIGHTS: Record<string, number[]> = { Germany: [34, 44, 14, 8], 'United Kingdom': [40, 30, 14, 16], Sweden: [44, 32, 8, 16] }
+/** By position in COUNTRIES. */
+const CHANNEL_WEIGHTS: Record<number, number[]> = { 10: [34, 44, 14, 8], 5: [40, 30, 14, 16], 1: [44, 32, 8, 16] }
 const HOURS = [2, 1, 1, 1, 1, 2, 4, 8, 14, 20, 24, 26, 28, 25, 22, 21, 22, 26, 32, 38, 40, 34, 20, 8]
 
 export class Shop {
@@ -56,7 +58,7 @@ export class Shop {
   private readonly pickProduct: ((r: Rng) => number)[]
   private readonly customers: { id: number; joined: number }[][] = COUNTRIES.map(() => [])
   private readonly pickCity = COUNTRIES.map((c) => chooser(c.cities.map((x) => x[1])))
-  private readonly pickChannel = COUNTRIES.map((c) => chooser(CHANNEL_WEIGHTS[c.name] ?? [44, 30, 14, 12]))
+  private readonly pickChannel = COUNTRIES.map((_, i) => chooser(CHANNEL_WEIGHTS[i] ?? [44, 30, 14, 12]))
   private readonly pickHour = chooser(HOURS)
   readonly incidents: Incident[]
   private nextId = 1
@@ -76,7 +78,7 @@ export class Shop {
       const seen = new Set<string>()
       for (let i = 0; i < 30; i++) {
         const [lo, hi] = c.price
-        const price = Math.round((lo + (hi - lo) * r() ** 2) * 100 / 50) * 50 - 1
+        const price = Math.round((lo + (hi - lo) * r() ** 2) * 100 / 50) * 50 * region.scale - (region.digits ? 1 : 100)
         const p: Product = { id: id++, category: ci, brand: BRANDS_BY_CATEGORY[ci]![i % 3]!, price, cost: Math.round(price * (1 - c.margin) * (0.9 + r() * 0.2)) }
         this.products.push(p)
         this.byCategory[ci]!.push(p.id)
@@ -137,7 +139,7 @@ export class Shop {
     const r = this.r
     const live = this.incidents.filter((i) => d >= i.from && d <= i.to)
     const countryW = COUNTRIES.map((c) => c.weight)
-    const catW = COUNTRIES.map((c) => CATEGORIES.map((k) => k.weight * seasonal(k.season, d) * (c.region === 'South' && k.name === 'Garden' ? 1.5 : 1) * (c.region === 'Nordics' && k.name === 'Lighting' ? 1.45 : 1)))
+    const catW = COUNTRIES.map((c) => CATEGORIES.map((k) => k.weight * seasonal(k.season, d) * (c.region === REGIONS[3] && k.name === 'Garden' ? 1.5 : 1) * (c.region === REGIONS[0] && k.name === 'Lighting' ? 1.45 : 1)))
     let extra = 0
     for (const s of live) {
       if (s.kind !== 'surge') continue
@@ -180,7 +182,7 @@ export class Shop {
       const revenue = Math.round((p.price * qty * (100 - disc)) / 100)
       const bad = live.find((i) => i.kind === 'refunds' && hit(i))
       const refunded = r() < (bad ? bad.strength : CATEGORIES[ki]!.refund) ? 1 : 0
-      const slow = c.region === 'Nordics' ? 1.4 : c.region === 'South' ? 1 : 0
+      const slow = c.region === REGIONS[0] ? 1.4 : c.region === REGIONS[3] ? 1 : 0
       const delivery = channel === 'Store' || d > this.today - 2 ? null : Math.max(1, Math.round(1.6 + slow + r() * 2.4 + (ki === 1 ? 2.5 : 0)))
       const rating = r() < 0.32 ? Math.max(1, Math.min(5, Math.round(4.6 - (delivery ?? 2) * 0.16 - refunded * 1.4 + (r() - 0.5) * 2.2))) : null
       out.push([this.nextId++, d, hour, cust, pid, c.region, c.name, c.cities[this.pickCity[ci]!(r)]![0], CATEGORIES[ki]!.name, channel, qty, disc, revenue, p.cost * qty, refunded, refunded ? revenue : 0, delivery, rating])

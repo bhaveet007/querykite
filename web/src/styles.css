@@ -360,3 +360,5 @@ main .tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 @media (forced-colors: active) { .mark, .swing i, .enc i { forced-color-adjust: none; } }
+.where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 14px; font-size: 14px; color: var(--ink-2); }
+.where select { appearance: none; border: 1.5px solid var(--line); border-radius: 6px; background: var(--plate); color: var(--ink); padding: 5px 10px; min-height: 36px; max-width: 100%; font-weight: 600; }

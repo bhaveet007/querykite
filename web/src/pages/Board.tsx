@@ -5,7 +5,7 @@ import { call, type TileResult } from '../api.ts'
 import { Chart, Stat } from '../chart/Chart.tsx'
 import { dateLabel, full, keyLabel, ms } from '../format.ts'
 import { formatOf, valueOf } from '../chart/layout.ts'
-import { base, linked, pack, unpack, type BoardLink } from '../share.ts'
+import { HOME, base, linked, pack, unpack, type BoardLink } from '../share.ts'
 import { Icon, useApp } from '../ui.tsx'
 
 const ROW = 310
@@ -64,7 +64,7 @@ export function BoardPage() {
   useEffect(() => {
     if (!tiles || shared) return
     const l: BoardLink = { ...(filters.length ? { f: filters } : {}), ...(range ? { r: range } : {}) }
-    history.replaceState(null, '', base + (Object.keys(l).length ? `/board?s=${pack(l)}` : '/board'))
+    history.replaceState(null, '', base + (Object.keys(l).length ? `/board?r=${HOME}&s=${pack(l)}` : '/board'))
   }, [filters, range, tiles === null])
 
   const save = (next: Tile[]) => {
@@ -88,7 +88,7 @@ export function BoardPage() {
         <h1>Shop at a glance</h1>
         <p>Click any bar, column or country to filter everything else.</p>
         <div className="acts">
-          <button type="button" className="quiet" onClick={() => void navigator.clipboard.writeText(`${location.origin}${base}/board?s=${pack({ f: filters, r: range, t: tiles ?? [] })}`).then(() => app.toast('Link copied. It holds the layout and filters, not the data.'), () => app.toast('This browser blocked copying.', true))}><Icon name="link" size={15} /> Copy link</button>
+          <button type="button" className="quiet" onClick={() => void navigator.clipboard.writeText(`${location.origin}${base}/board?r=${HOME}&s=${pack({ f: filters, r: range, t: tiles ?? [] })}`).then(() => app.toast('Link copied. It holds the layout and filters, not the data.'), () => app.toast('This browser blocked copying.', true))}><Icon name="link" size={15} /> Copy link</button>
           {app.can('board') && <button type="button" className={edit ? 'primary' : 'second'} aria-pressed={edit} onClick={() => setEdit(!edit)}>{edit ? 'Done' : 'Arrange'}</button>}
         </div>
       </header>
