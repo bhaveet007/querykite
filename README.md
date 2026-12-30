@@ -1,5 +1,7 @@
 # QueryKite
 
+**[Open the live demo](https://bhaveet007.github.io/querykite/)**. It runs in your browser, with sample data and no sign-up.
+
 Ask-your-data analytics for a startup without a data team. Type a question in plain English and get a chart, the SQL behind it, the plan the engine chose, and a word-by-word account of how the question was read.
 
 The data is about 400,000 orders from **Harbour & Fen, a fictional shop**. They are generated from a seed when the page opens, so every visitor sees the same shop.
